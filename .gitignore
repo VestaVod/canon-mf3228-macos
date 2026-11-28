@@ -1,0 +1,16 @@
+# Build artifacts
+build/
+dist/
+tmp/
+ppd/*.ppd
+decoded-*.g4
+decoded-*.pbm
+*.raster
+*.carps
+
+# Patched SANE build tree (scanning)
+scan/.build/
+scan/.sane
+
+# macOS
+.DS_Store

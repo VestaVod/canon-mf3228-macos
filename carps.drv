@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * PPD source for the Canon MF3200 Series (CARPS, G4)
+ * Derived from carps-cups/carps.drv (Copyright (c) 2014 Ondrej Zary, GPL-3.0).
+ * Only the MF3200 Series entry is included; the filter and geometry are
+ * MF3200-specific.
+ */
+
+#include <media.defs>
+
+Manufacturer "Canon"
+Version ""
+
+Filter application/vnd.cups-raster 100 rastertocarps
+
+HWMargins 14.25 14.25 14.25 14.25
+
+*MediaSize Letter
+MediaSize Legal
+MediaSize Executive
+MediaSize A5
+MediaSize B5
+MediaSize A4
+MediaSize Monarch
+MediaSize Env10
+MediaSize DL
+MediaSize C5
+
+MinSize 3in 5in
+MaxSize 8.5in 14in
+VariablePaperSize yes
+
+Resolution k 1 0 0 0 "300dpi/300 DPI"
+*Resolution k 1 0 0 0 "600dpi/600 DPI"
+
+*MediaType 20 "PLAIN/Plain Paper"
+MediaType 15 "PLAIN_L/Plain Paper L"
+MediaType 30 "HEAVY/Heavy Paper"
+MediaType 35 "HEAVY_H/Heavy Paper H"
+MediaType 40 "TRANSP/Transparencies"
+MediaType 55 "ENVELOPE/Envelope"
+
+Option "ImageRefinement/Image Refinement" Boolean AnySetup 10
+	Choice "OFF/Off" ""
+	*Choice "ON/On" ""
+
+Option "TonerSave/Toner Save" PickOne AnySetup 10
+	Choice "DEFAULT/Use Printer Default" ""
+	*Choice "OFF/Off" ""
+	Choice "ON/On" ""
+
+Throughput 21
+{
+	Attribute Compression "" "G4"
+	Attribute NewDocInfo "" 1
+	ModelName "MF3200 Series"
+	PCFileName "mf3200.ppd"
+}

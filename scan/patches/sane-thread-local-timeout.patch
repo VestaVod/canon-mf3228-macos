@@ -1,0 +1,16 @@
+diff --git a/sanei/sanei_usb.c b/sanei/sanei_usb.c
+index bae8cd2..fc0c728 100644
+--- a/sanei/sanei_usb.c
++++ b/sanei/sanei_usb.c
+@@ -210,7 +210,10 @@ static xmlNode* testing_xml_next_tx_node = NULL;
+ #endif // WITH_USB_RECORD_REPLAY
+ 
+ #if defined(HAVE_LIBUSB_LEGACY) || defined(HAVE_LIBUSB)
+-static int libusb_timeout = 30 * 1000;	/* 30 seconds */
++/* Thread-local: the pixma reader/interrupt thread must not overwrite the
++ * 30-second timeout used by the image-read thread.  On the MF3200 series the
++ * first image block can take several seconds while the scanner wakes up. */
++static __thread int libusb_timeout = 30 * 1000;	/* 30 seconds */
+ #endif /* HAVE_LIBUSB_LEGACY */
+ 
+ #ifdef HAVE_LIBUSB

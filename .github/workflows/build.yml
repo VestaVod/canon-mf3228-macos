@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    name: Build and CARPS round-trip
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: brew install libtiff zstd xz jpeg-turbo webp
+
+      - name: Build
+        run: make build
+
+      - name: Verify filter has no Homebrew dylibs
+        run: |
+          otool -L build/rastertocarps
+          if otool -L build/rastertocarps | grep -qi homebrew; then
+            echo "Filter links against Homebrew dylibs" >&2
+            exit 1
+          fi
+
+      - name: CARPS round-trip test
+        run: make test
+
+      # Scanning needs a physical unit, so CI only checks the shell scripts.
+      - name: Shell syntax check
+        run: |
+          bash -n install.sh
+          bash -n uninstall.sh
+          bash -n scan/build-sane.sh
+          bash -n scan/mf3200scan
+          bash -n scan/test-scan.sh

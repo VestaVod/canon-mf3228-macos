@@ -1,0 +1,20 @@
+diff --git a/backend/pixma/pixma_io_sanei.c b/backend/pixma/pixma_io_sanei.c
+index 55c8f67..d342816 100644
+--- a/backend/pixma/pixma_io_sanei.c
++++ b/backend/pixma/pixma_io_sanei.c
+@@ -751,7 +751,14 @@ pixma_connect (unsigned devnr, pixma_io_t ** handle)
+ #endif
+     }
+   else
+-    error = map_error (sanei_usb_open (si->devname, &dev));
++    {
++      error = map_error (sanei_usb_open (si->devname, &dev));
++      /* A bulk endpoint left halted by an aborted session makes the next
++       * vendor command time out until the printer is re-plugged.  Clear the
++       * halt so a power-cycled printer can be scanned again. */
++      if (error >= 0)
++        sanei_usb_clear_halt (dev);
++    }
+ 
+   if (error < 0)
+     return error;

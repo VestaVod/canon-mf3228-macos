@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Scan from a Canon MF3200 Series (MF3228) flatbed via patched SANE.
+# SPDX-License-Identifier: GPL-3.0-only
+set -euo pipefail
+
+SCAN_DIR="$(cd "$(dirname "$0")" && pwd)"
+PREFIX="$SCAN_DIR/.sane"
+SCANIMAGE="$PREFIX/bin/scanimage"
+
+MODE="Color"
+DPI="300"
+FORMAT="pdf"
+OUTPUT=""
+DEVICE=""
+OPEN=1
+PROMPT=1
+SCAN_TIMEOUT=300
+
+usage() {
+    cat <<'EOF'
+Usage: mf3200scan [options]
+
+Options:
+  --gray              Scan in grayscale (--mode Gray)
+  --mode MODE         Color, Gray or Lineart (default: Color)
+  --dpi N             75, 150, 300 or 600 (default: 300)
+  --format FORMAT     pdf, png, tiff or jpeg (default: pdf)
+  --output FILE       Output file (default: ~/Desktop/Scan <date>.<format>)
+  --device NAME       Override the SANE device name
+  --timeout SECONDS   Abort if the scan takes longer (default: 300, 0 = off)
+  --list              List detected scanners and exit
+  --no-prompt         Do not wait for the "press Enter" prompt
+  --no-open           Do not open the result in Preview
+  -h, --help          Show this help
+
+Before scanning:
+  1. Put the page on the flatbed glass.
+  2. Press Scan on the printer panel (the scanner must be in Scan mode).
+  3. Run this command.
+
+The first image block can take up to 30 seconds while the scanner wakes.
+EOF
+}
+
+while (($#)); do
+    case "$1" in
+        --gray) MODE="Gray"; shift ;;
+        --mode) MODE="${2:?}"; shift 2 ;;
+        --dpi) DPI="${2:?}"; shift 2 ;;
+        --format) FORMAT="${2:?}"; shift 2 ;;
+        --output) OUTPUT="${2:?}"; shift 2 ;;
+        --device) DEVICE="${2:?}"; shift 2 ;;
+        --timeout) SCAN_TIMEOUT="${2:?}"; shift 2 ;;
+        --list) LIST=1; shift ;;
+        --no-prompt) PROMPT=0; shift ;;
+        --no-open) OPEN=0; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+    esac
+done
+
+if [[ ! -x "$SCANIMAGE" ]]; then
+    cat >&2 <<EOF
+Patched SANE is not built yet.
+
+Run once:
+  $SCAN_DIR/build-sane.sh
+
+Dependencies:
+  brew install autoconf automake libtool autoconf-archive \\
+               jpeg-turbo libtiff libpng libusb gettext
+EOF
+    exit 1
+fi
+
+export SANE_CONFIG_DIR="$PREFIX/etc/sane.d"
+export DYLD_LIBRARY_PATH="$PREFIX/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+
+list_devices() {
+    "$SCANIMAGE" -L 2>/dev/null || true
+}
+
+if [[ "${LIST:-0}" == "1" ]]; then
+    list_devices
+    exit 0
+fi
+
+if [[ -z "$DEVICE" ]]; then
+    DEVICE="$(list_devices | sed -n "s/.*device \`\([^']*\)'.*/\1/p" | grep '^pixma:' | head -n 1 || true)"
+fi
+
+if [[ -z "$DEVICE" ]]; then
+    cat >&2 <<'EOF'
+Scanner not found.
+
+- Connect the printer by USB.
+- Press Scan on the printer panel (the scanner must be in Scan mode).
+- If a previous scan hung, power-cycle the printer and press Scan again.
+EOF
+    exit 1
+fi
+
+if [[ -z "$OUTPUT" ]]; then
+    OUTPUT="$HOME/Desktop/Scan $(date '+%Y-%m-%d at %H.%M.%S').$FORMAT"
+fi
+
+if [[ "$PROMPT" == "1" && -t 0 ]]; then
+    echo "Put the page on the glass, press Scan on the printer panel, then press Enter."
+    read -r _
+fi
+
+mkdir -p "$(dirname "$OUTPUT")"
+
+echo "Scanner: $DEVICE"
+echo "Mode:    $MODE, ${DPI} dpi, $FORMAT"
+echo "Output:  $OUTPUT"
+echo "Scanning (the first block can take up to 30 s)..."
+
+status=0
+timed_out=0
+if [[ "$SCAN_TIMEOUT" -gt 0 ]]; then
+    timeout_flag="$(mktemp)"
+    "$SCANIMAGE" -d "$DEVICE" --source Flatbed \
+        --mode "$MODE" --resolution "$DPI" --format "$FORMAT" -o "$OUTPUT" &
+    scan_pid=$!
+    (
+        sleep "$SCAN_TIMEOUT"
+        if kill -0 "$scan_pid" 2>/dev/null; then
+            : >"$timeout_flag"
+            kill -TERM "$scan_pid" 2>/dev/null || true
+            sleep 2
+            kill -KILL "$scan_pid" 2>/dev/null || true
+        fi
+    ) &
+    watchdog_pid=$!
+    wait "$scan_pid" || status=$?
+    kill "$watchdog_pid" 2>/dev/null || true
+    wait "$watchdog_pid" 2>/dev/null || true
+    if [[ -s "$timeout_flag" ]]; then
+        timed_out=1
+    fi
+    rm -f "$timeout_flag"
+else
+    "$SCANIMAGE" -d "$DEVICE" --source Flatbed \
+        --mode "$MODE" --resolution "$DPI" --format "$FORMAT" -o "$OUTPUT" || status=$?
+fi
+
+if ((status != 0)); then
+    rm -f "$OUTPUT"
+    if ((timed_out)); then
+        echo "Scan timed out after ${SCAN_TIMEOUT}s and was aborted." >&2
+    fi
+    cat >&2 <<'EOF'
+
+Scan failed.
+
+- Power-cycle the printer, press Scan, and try again.
+- Make sure the printer panel is in Scan mode, not Copy/Print.
+- If it keeps failing, see scan/README.md.
+EOF
+    exit 1
+fi
+
+echo "Saved: $OUTPUT"
+if [[ "$OPEN" == "1" ]] && command -v open >/dev/null 2>&1; then
+    open "$OUTPUT" 2>/dev/null || true
+fi

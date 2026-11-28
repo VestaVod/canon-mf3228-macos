@@ -1,0 +1,9 @@
+CANON MF3200 SERIES
+CARPS G4 ROUND-TRIP TEST
+
+A4 - 600 dpi - 4720x6768 dots
+Username record: fixed 0x0007
+Compression: CCITT Group 4
+
+If this text is missing from the generated CARPS stream,
+the encoder or the PPD geometry has regressed.

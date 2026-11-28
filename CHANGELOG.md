@@ -1,0 +1,74 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and this project uses [Semantic Versioning](https://semver.org/).
+
+## [1.1.0] — 2026-11-28
+
+### Added
+
+- **Flatbed scanning** through SANE's `pixma` imageCLASS backend, with
+  `scan/build-sane.sh` (builds a private patched SANE in `scan/.sane/`),
+  `scan/mf3200scan` (scan to PDF/PNG/TIFF/JPEG) and `scan/README.md`.
+- SANE patch `scan/patches/sane-thread-local-timeout.patch`: makes
+  `libusb_timeout` thread-local so the 30-second image-read timeout is not
+  overwritten by the pixma reader thread.
+- SANE patch `scan/patches/pixma-clear-halt.patch`: clears a stale bulk
+  endpoint halt when the device is opened, so an aborted session does not
+  require re-plugging the USB cable.
+- `scan/build-sane.sh` tracks SANE master, because the MF3200-specific
+  30-second image timeout is not in the 1.4.0 release.
+
+### Changed
+
+- README (English and Russian) now documents scanning and no longer describes
+  the project as print-only.
+- `docs/FINDINGS.md` and `docs/HARDWARE.md` document the scanner protocol and
+  the timeout race.
+
+### Verified
+
+- Gray 150 dpi PNG and color 300 dpi PDF scans from the MF3228 flatbed on
+  macOS 27.2.1 arm64, including a page printed by this driver and scanned
+  back.
+- Cold start: printer powered off and on, then **Scan** on the panel — the
+  scan completed on the first attempt. Consecutive scans also worked while
+  the scanner stayed awake.
+
+## [1.0.0] — 2026-11-28
+
+### Added
+
+- Native print-only CUPS driver for the Canon MF3200 Series (CARPS, G4) on
+  macOS 27, verified on Apple Silicon (source expected to build on Intel).
+- MF3200-specific PPD with A4 geometry 4720×6768 dots at 600 dpi.
+- Static macOS CUPS filter (`rastertocarps`) that runs inside the CUPS filter
+  sandbox without Homebrew dylibs.
+- One-command installer that creates the `Canon_MF3200` CUPS queue through the
+  stock macOS USB backend.
+- Optional persistent IOKit USB backend and LaunchDaemon for consecutive-job
+  lockups.
+- `carps-decode` diagnostic tool and a CARPS encode/decode round-trip test.
+- GitHub Actions build/test workflow and an unsigned `.pkg` release builder.
+- English and Russian documentation, protocol/hardware notes, and the
+  reverse-engineering findings.
+
+### Fixed
+
+- **MF3228 silent no-print:** the `0x6b` document header must use the fixed
+  username field `0x0007`. Upstream's `username_length + 3` value caused the
+  printer to accept USB data and never print.
+- Document title and username are truncated to the Windows-driver limits
+  (32 and 55 bytes).
+- macOS/BSD `fls()` collision that corrupted Canon-compression run lengths.
+
+### Verified
+
+- Canon imageCLASS / i-SENSYS MF3228, USB `04a9:2684`, firmware with
+  `CMD:CARPS`.
+- macOS 27.2.1 (build 26B131), arm64.
+- A4 test page printed successfully through the stock macOS USB backend.
+
+[1.1.0]: https://github.com/ilyashr/canon-mf3200-macos/releases/tag/v1.1.0
+[1.0.0]: https://github.com/ilyashr/canon-mf3200-macos/releases/tag/v1.0.0
