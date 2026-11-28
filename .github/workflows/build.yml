@@ -39,3 +39,9 @@ jobs:
           bash -n scan/build-sane.sh
           bash -n scan/mf3200scan
           bash -n scan/test-scan.sh
+          bash -n gui/build.sh
+
+      - name: Build GUI
+        run: |
+          ./gui/build.sh
+          "dist/MF3228 Scan.app/Contents/MacOS/MF3228Scan" --check

@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-11-28
+
+### Added
+
+- **MF3228 Scan.app**: a small native AppKit GUI for scanning (mode,
+  resolution, format, output folder, cancel, open result). It wraps the same
+  `scan/mf3200scan` script and is built without an Xcode project by
+  `gui/build.sh`. The folder and project paths are remembered between runs.
+- Headless modes in the GUI binary: `--check` reports the detected project and
+  SANE status, `--scan` runs the same code path as the Scan button.
+
+### Changed
+
+- README (English and Russian) and `scan/README.md` document the GUI.
+
 ## [1.1.0] — 2026-11-28
 
 ### Added
@@ -70,5 +85,6 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - macOS 27.2.1 (build 26B131), arm64.
 - A4 test page printed successfully through the stock macOS USB backend.
 
+[1.2.0]: https://github.com/ilyashr/canon-mf3200-macos/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ilyashr/canon-mf3200-macos/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ilyashr/canon-mf3200-macos/releases/tag/v1.0.0

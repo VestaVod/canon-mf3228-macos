@@ -105,6 +105,19 @@ The panel Scan button may start the printer's own scan-to-computer prompt.
 The SANE session takes over; if the panel asks for a computer, choose this Mac.
 If a previous scan hung, power-cycle the printer before trying again.
 
+## GUI
+
+A native wrapper for this script is included:
+
+```sh
+./gui/build.sh             # from the repository root
+open "dist/MF3228 Scan.app"
+```
+
+It offers mode/resolution/format pickers, an output folder, cancel and
+"open after scanning", and calls `mf3200scan` with the same options. See
+[../gui/README.md](../gui/README.md).
+
 ## Troubleshooting
 
 | Symptom | Check |

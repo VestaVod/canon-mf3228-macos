@@ -119,6 +119,19 @@ brew install autoconf automake libtool autoconf-archive \
 Подробности (патч таймаута SANE, режимы, диагностика) — в
 [scan/README.md](scan/README.md).
 
+### Графическое приложение
+
+Для того же процесса есть небольшое нативное окно:
+
+```sh
+./gui/build.sh
+open "dist/MF3228 Scan.app"
+```
+
+Выберите режим, разрешение и формат и нажмите **Сканировать**. Приложение
+вызывает тот же `scan/mf3200scan` и запоминает папку проекта и папку
+сохранения. Подробности — в [gui/README.md](gui/README.md).
+
 ## Как это работает
 
 ```mermaid
@@ -218,7 +231,9 @@ scripts/build-pkg.sh   сборка .pkg
 scan/build-sane.sh     сборка пропатченной SANE (только pixma)
 scan/mf3200scan        CLI сканирования (PDF/PNG/TIFF/JPEG)
 scan/README.md         инструкция по сканированию и патчу SANE
-scan/patches/          патч таймаута SANE
+scan/patches/          патчи SANE (thread-local таймаут, clear-halt)
+gui/build.sh           сборка «MF3228 Scan.app» (AppKit, без Xcode)
+gui/main.swift         исходник GUI
 ```
 
 `build/` и `ppd/*.ppd` генерируются и не коммитятся.

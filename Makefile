@@ -36,7 +36,7 @@ LDFLAGS = $(TIFF_LIB) $(ZSTD_LIB) $(LZMA_LIB) $(JPEG_LIB) $(WEBP_LIBS) \
           -lpthread -lz -lcupsimage -lcups
 
 .PHONY: all build dirs filter backend tools ppd test print-test install install-iokit \
-        uninstall probe status package clean help \
+        uninstall probe status package clean help gui \
         scan-build scan scan-test
 
 all: build
@@ -61,6 +61,7 @@ help:
 	@echo "  make scan-build    Build a private patched SANE (scanning, once)"
 	@echo "  make scan          Scan to a PDF on the Desktop"
 	@echo "  make scan-test     Check the patched SANE build (no hardware needed)"
+	@echo "  make gui           Build \"MF3228 Scan.app\" (GUI)"
 	@echo "  make clean         Remove build artifacts"
 
 # ---- Filter ---------------------------------------------------------------
@@ -127,6 +128,11 @@ scan:
 
 scan-test:
 	./scan/test-scan.sh
+
+# ---- GUI ------------------------------------------------------------------
+
+gui:
+	./gui/build.sh
 
 # ---- Install --------------------------------------------------------------
 

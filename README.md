@@ -119,6 +119,19 @@ panel; the scanner must be in Scan mode. Other options:
 See [scan/README.md](scan/README.md) for the SANE timeout patch, supported
 modes and troubleshooting.
 
+### GUI
+
+A small native window is included for the same workflow:
+
+```sh
+./gui/build.sh
+open "dist/MF3228 Scan.app"
+```
+
+Choose mode, resolution and format, then click **Scan**. The app uses the same
+`scan/mf3200scan` script and remembers the project and output folders. See
+[gui/README.md](gui/README.md).
+
 ## How it works
 
 ```mermaid
@@ -219,7 +232,9 @@ scripts/build-pkg.sh   unsigned .pkg package builder
 scan/build-sane.sh     builds a private patched SANE (pixma only)
 scan/mf3200scan        scan CLI (PDF/PNG/TIFF/JPEG)
 scan/README.md         scanning guide and SANE patch notes
-scan/patches/          SANE timeout patch
+scan/patches/          SANE patches (thread-local timeout, clear-halt)
+gui/build.sh           builds "MF3228 Scan.app" (AppKit, no Xcode)
+gui/main.swift         GUI source
 ```
 
 `build/` and `ppd/*.ppd` are generated and ignored by git.
