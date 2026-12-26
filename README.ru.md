@@ -1,7 +1,8 @@
 # Canon MF3200 Series (MF3228) — нативный драйвер для macOS
 
 > **Это форк** [`ilyashr/canon-mf3200-macos`](https://github.com/ilyashr/canon-mf3200-macos),
-> адаптированный и проверенный на **Intel Mac с macOS 13.7.1**, с добавленной
+> автор и мейнтейнер форка — **[@VestaVod](https://github.com/VestaVod)**.
+> Адаптирован и проверен на **Intel Mac с macOS 13.7.1**, с добавленной
 > поддержкой **AirPrint** (печать с iPhone/iPad через `image/urf`),
 > установкой в один клик и полными уведомлениями о сторонних лицензиях.
 > Подробности: [`README-FORK.md`](README-FORK.md) (англ.),

@@ -1,6 +1,10 @@
 # Canon MF3228 on modern macOS (Intel + AirPrint + SANE)
 
-This fork makes the **Canon imageCLASS / i-SENSYS MF3228** (MF3200 Series,
+**Fork author and maintainer: [@VestaVod](https://github.com/VestaVod)**
+(upstream: [@ilyashr](https://github.com/ilyashr/canon-mf3200-macos)).
+
+This fork, created and verified by [@VestaVod](https://github.com/VestaVod),
+makes the **Canon imageCLASS / i-SENSYS MF3228** (MF3200 Series,
 USB `04a9:2684`, CARPS protocol) work on an **Intel Mac running macOS 13.7.1**
 both locally and **from iPhone/iPad via AirPrint**, plus flatbed scanning via
 patched SANE.

@@ -1,8 +1,9 @@
 # Canon MF3200 Series (MF3228) — native macOS CUPS driver
 
 > **This is a fork** of [`ilyashr/canon-mf3200-macos`](https://github.com/ilyashr/canon-mf3200-macos)
-> adapted and verified on **Intel Mac, macOS 13.7.1**, with added **AirPrint
-> support** (iPhone/iPad printing via `image/urf`), one-click installers and
+> by **[@VestaVod](https://github.com/VestaVod)**, adapted and verified on
+> **Intel Mac, macOS 13.7.1**, with added **AirPrint support**
+> (iPhone/iPad printing via `image/urf`), one-click installers and
 > full third-party license attribution. See
 > [`README-FORK.md`](README-FORK.md) and
 > [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

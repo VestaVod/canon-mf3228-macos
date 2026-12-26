@@ -4,6 +4,34 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.0-fork] — 2026-12-26 (by [@VestaVod](https://github.com/VestaVod))
+
+### Added
+
+- **Intel x86_64 / macOS 13.7 support**: locally built static `libtiff` 4.7.2
+  so the CUPS filter links only against system libraries (no Homebrew dylibs
+  inside the CUPS sandbox). Verified end-to-end on a MacBook10,1
+  (Intel Core m3, macOS 13.7.1).
+- **AirPrint support for iPhone/iPad**: new `urftocarps` filter
+  (UNIRAST / Apple Raster 1/8/24-bit → CUPS raster → CARPS) written from
+  scratch, plus `urf_resample.c`, a fast nearest-neighbour 1-bit resampler.
+  The PPD now declares `*cupsFilter: "image/urf ..."` and the new
+  `airprint-mf3228.sh` LaunchAgent advertises `_airprint._tcp` and
+  `_universal._sub._ipp._tcp` with `URF=W8,SRGB24,CP255,RS300`.
+- One-click installers: `install-mf3228.command`, `install-airprint.command`,
+  `uninstall-mf3228.command`, `setup-queue.sh`.
+- `THIRD_PARTY_NOTICES.md` with full attribution of every upstream project
+  and a `licenses/` directory with the complete license texts.
+- `README-FORK.md` and a Russian machine-specific guide
+  `README-ЭТОТ-НОУТБУК.md`.
+
+### Verified on real hardware (MF3228, serial SBF760106858A)
+
+- USB printing from macOS (jobs 149–160, no CUPS errors).
+- Network / AirPrint-style IPP jobs (`lp -h <ip>:631`) — printed.
+- URF jobs: both 1-bit and 24-bit RGB — printed.
+- SANE `pixma` flatbed scan → PDF (640×877 @ 75 dpi) — captured.
+
 ## [1.2.0] — 2026-11-28
 
 ### Added
