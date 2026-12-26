@@ -24,7 +24,45 @@ upstream project, license and attribution.
 - Russian/English installation and troubleshooting notes for this machine
   (`README-ЭТОТ-НОУТБУК.md`), one-click `.command` installers/uninstallers.
 
+## Tested system (what this was verified on)
+
+| Item | Value |
+|---|---|
+| Machine | Apple MacBook 12" 2017 (`MacBook10,1`) |
+| CPU | Intel Core m3-7Y32, **x86_64** |
+| RAM | 8 GB |
+| macOS | **13.7.1 Ventura (22H221)**, x86_64 |
+| CUPS | 2.3.x (system CUPS, `Port 631`) |
+| Xcode CLT | `/Library/Developer/CommandLineTools`, SDK macOS |
+| Homebrew | `/usr/local` (Intel layout) |
+| Printer | Canon MF3228, USB `04a9:2684`, serial `SBF760106858A`, `CMD:CARPS` |
+
+All features verified on this exact setup: USB printing, AirPrint from
+iPhone (PDF and URF, 1-bit and 24-bit), network IPP jobs, SANE flatbed scan.
+
+## Will it run on your system?
+
+- **Intel Mac, macOS 11–13**: should work — the filter is a plain x86_64
+  binary linked only against system libs (`libSystem`, `libz`, `libcups`,
+  `libcupsimage`). macOS 13.7.1 is what it was tested on.
+- **Apple Silicon (arm64)**: expected to work — upstream verified printing
+  on macOS 27 arm64; rebuild with the same steps (`brew install libtiff …`,
+  `make build && make install`).
+- **macOS 10.15–13**: printing should work; AirPrint needs `rastertourf`
+  (present on macOS 11+). On very old CUPS versions your mileage may vary.
+- **Printer**: any MF3200-series device speaking CARPS over USB
+  (`MF3210/MF3220/MF3228/MF3240`, USB `04a9:2684`/`2686`/`2737` — verify
+  with `lpinfo -v`). MF3228 specifically needs the `0x0007` username fix,
+  which is included.
+- **Network/AirPrint**: phone and Mac must be on the same Wi-Fi; Mac must be
+  awake (enable "Prevent automatic sleeping on power adapter" for a
+  print-server role).
+- **Scanning**: not Image Capture — patched SANE CLI only; needs
+  `autoconf automake libtool autoconf-archive jpeg-turbo libtiff libpng
+  libusb gettext` from Homebrew.
+
 ## Install (Intel macOS 13)
+
 ```sh
 brew install libtiff zstd xz jpeg-turbo webp
 ./install.sh                  # upstream build + queue (needs sudo)
