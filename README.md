@@ -6,6 +6,7 @@
 > full third-party license attribution. See
 > [`README-FORK.md`](README-FORK.md) and
 > [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+> Русская версия: [`README.ru.md`](README.ru.md).
 
 **Native macOS 27 driver for the Canon imageCLASS / i-SENSYS MF3200 Series
 over USB: CARPS printing through CUPS and flatbed scanning through a patched
