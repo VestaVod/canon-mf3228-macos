@@ -148,6 +148,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var process: Process?
     private var lastOutput: URL?
     private var userCancelled = false
+    private var elapsedTimer: Timer?
+    private var scanStartTime: Date?
+    private var scanMode = "Color"
+    private var scanDPI = "300"
 
     override init() {
         let fm = FileManager.default
@@ -452,6 +456,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let modes = ["Color", "Gray", "Lineart"]
         let mode = modes[modePopup.indexOfSelectedItem]
         let dpi = dpiPopup.titleOfSelectedItem ?? "300"
+        scanMode = mode
+        scanDPI = dpi
         let format = (formatPopup.titleOfSelectedItem ?? "PDF").lowercased()
         let name = "Scan " + timestampString() + "." + format
         let output = outputFolder.appendingPathComponent(name)
@@ -476,9 +482,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         revealButton.isHidden = true
         setBusy(true)
         setStatus(L(
-            "Scanning… The first block can take up to 30 seconds.",
-            "Сканирование… Первый блок может занять до 30 секунд."),
+            "Scanning… Estimated data: ~\(estimatedMB()) MB. The first block can take up to 30 seconds.",
+            "Сканирование… Объём данных: ~\(estimatedMB()) МБ. Первый блок может занять до 30 секунд."),
             color: .secondaryLabelColor)
+        scanStartTime = Date()
+        elapsedTimer?.invalidate()
+        elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.tickElapsed()
+        }
         spinner.startAnimation(nil)
 
         do {
@@ -584,6 +595,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         formatPopup.isEnabled = !busy
         folderButton.isEnabled = !busy
         cancelButton.isHidden = !busy
+        if !busy {
+            elapsedTimer?.invalidate()
+            elapsedTimer = nil
+            scanStartTime = nil
+        }
+    }
+
+    /// Rough size of one A4 page at the chosen settings.
+    private func estimatedMB() -> Int {
+        let bytesPerPixel = scanMode == "Color" ? 3 : 1
+        let pixels = 8.27 * Double(scanDPI)! * 11.69 * Double(scanDPI)!
+        return max(1, Int(pixels * Double(bytesPerPixel) / (1024 * 1024)))
+    }
+
+    @objc private func tickElapsed() {
+        guard let start = scanStartTime, process?.isRunning == true else { return }
+        let seconds = Int(Date().timeIntervalSince(start))
+        let mm = seconds / 60, ss = seconds % 60
+        setStatus(L(
+            "Scanning… \(mm)m \(String(format: "%02d", ss))s elapsed. Estimated data: ~\(estimatedMB()) MB. The first block can take up to 30 seconds, then the page is read line by line — please wait.",
+            "Сканирование… прошло \(mm) мин \(String(format: "%02d", ss)) с. Объём данных: ~\(estimatedMB()) МБ. Первый блок может занять до 30 секунд, дальше страница передаётся построчно — подождите."),
+            color: .secondaryLabelColor)
     }
 
     @objc private func revealResult() {
