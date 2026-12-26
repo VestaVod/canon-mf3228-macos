@@ -152,6 +152,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var scanStartTime: Date?
     private var scanMode = "Color"
     private var scanDPI = "300"
+    private var scanPipe: Pipe?
+    private var scanOutput: URL?
+    private var finalizing = false
 
     override init() {
         let fm = FileManager.default
@@ -505,13 +508,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         self.process = process
-        DispatchQueue.global(qos: .userInitiated).async {
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            DispatchQueue.main.async {
-                self.finishScan(process: process, output: output, data: data)
-            }
-        }
+        self.scanPipe = pipe
+        self.scanOutput = output
     }
 
     @objc private func cancelScan() {
@@ -610,7 +608,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func tickElapsed() {
-        guard let start = scanStartTime, process?.isRunning == true else { return }
+        guard !finalizing, let start = scanStartTime,
+              let proc = process, let output = scanOutput else { return }
+        if !proc.isRunning {
+            // The scan process has finished — finalize even if the pipe read
+            // never returned (this is what made the status hang before).
+            finalizing = true
+            let data = scanPipe?.fileHandleForReading.readDataToEndOfFile() ?? Data()
+            finishScan(process: proc, output: output, data: data)
+            finalizing = false
+            return
+        }
         let seconds = Int(Date().timeIntervalSince(start))
         let mm = seconds / 60, ss = seconds % 60
         setStatus(L(
