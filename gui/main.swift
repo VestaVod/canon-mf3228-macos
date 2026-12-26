@@ -572,8 +572,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 "Нажмите Scan на панели принтера ещё раз. Если не поможет — " +
                 "выключите и включите принтер.")
         } else {
-            hint = L("See scan/README.md for troubleshooting.",
-                     "Диагностика описана в scan/README.md.")
+            hint = L(
+                "Common causes: the Scan window on the printer panel has " +
+                "expired (press Scan on the panel, then Scan in the app " +
+                "within ~30 seconds), or the scanner firmware is stuck — " +
+                "unplug the printer's power cord for a minute and retry.",
+                "Частые причины: истекло окно режима Scan на панели принтера " +
+                "(нажмите Scan на панели и в течение ~30 секунд — «Сканировать» " +
+                "в приложении), либо прошивка сканера зависла — обесточьте " +
+                "принтер на минуту и повторите.")
         }
 
         let lastLine = text.split(whereSeparator: { $0.isNewline })
@@ -611,11 +618,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !finalizing, let start = scanStartTime,
               let proc = process, let output = scanOutput else { return }
         if !proc.isRunning {
-            // The scan process has finished — finalize even if the pipe read
-            // never returned (this is what made the status hang before).
+            // The scan process has finished — finalize immediately based on
+            // the result file. Do NOT read the pipe: the scan script leaves a
+            // background timeout watcher holding it open for minutes, and a
+            // blocking read here used to hang/stop responding.
             finalizing = true
-            let data = scanPipe?.fileHandleForReading.readDataToEndOfFile() ?? Data()
-            finishScan(process: proc, output: output, data: data)
+            scanPipe = nil
+            finishScan(process: proc, output: output, data: Data())
             finalizing = false
             return
         }
