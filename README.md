@@ -17,7 +17,26 @@ as well.**
 ![Platform](https://img.shields.io/badge/platform-macOS%2027%20%7C%20arm64%20tested-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Scanning](https://img.shields.io/badge/scanning-SANE%20CLI-blue)
+![AirPrint](https://img.shields.io/badge/AirPrint-iPhone%20%2F%20iPad%20✅-success)
 [![Build](https://github.com/ilyashr/canon-mf3200-macos/actions/workflows/build.yml/badge.svg)](https://github.com/ilyashr/canon-mf3200-macos/actions/workflows/build.yml)
+
+## 🖨️ AirPrint — print from iPhone/iPad (this fork)
+
+The upstream driver prints from the Mac only. **This fork adds AirPrint**:
+with the Mac acting as a print server, the MF3228 appears in the standard
+print dialog on **iPhone/iPad** (AirPrint) and in any IPP client on the
+network — no extra apps, no Windows/Linux server.
+
+- Custom `urftocarps` filter: Apple Raster / UNIRAST (1/8/24-bit) → CARPS,
+  so iOS jobs print natively (`URF=W8,SRGB24,CP255,RS300`).
+- Bonjour advertisement via a LaunchAgent: `_airprint._tcp` +
+  `_universal._sub._ipp._tcp`, starts automatically at login.
+- Requirements: phone and Mac on the same Wi-Fi, Mac awake, printer on USB.
+- Verified on a real MF3228: iPhone print jobs in both PDF and URF printed
+  successfully.
+- Setup: run `install-airprint.command` once (details in
+  [`README-FORK.md`](README-FORK.md), по-русски —
+  [`README-ЭТОТ-НОУТБУК.md`](README-ЭТОТ-НОУТБУК.md)).
 
 Canon does not provide a working macOS 27 driver for the MF3200 Series. This
 project makes the **MF3228** (and likely its MF3220/MF3240 siblings) print from

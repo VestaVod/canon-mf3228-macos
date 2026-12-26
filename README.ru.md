@@ -46,7 +46,27 @@ SANE. Проверен на Apple Silicon; исходники должны со�
 ![Platform](https://img.shields.io/badge/platform-macOS%2027%20%7C%20arm64%20tested-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Scanning](https://img.shields.io/badge/scanning-SANE%20CLI-blue)
+![AirPrint](https://img.shields.io/badge/AirPrint-iPhone%20%2F%20iPad%20✅-success)
 [![Build](https://github.com/ilyashr/canon-mf3200-macos/actions/workflows/build.yml/badge.svg)](https://github.com/ilyashr/canon-mf3200-macos/actions/workflows/build.yml)
+
+## 🖨️ AirPrint — печать с iPhone/iPad (это добавлено в форке)
+
+Оригинальный драйвер печатает только с самого Mac. **В этом форке добавлен
+AirPrint**: Mac работает как принт-сервер, и MF3228 появляется в стандартном
+диалоге печати на **iPhone/iPad** (AirPrint) и у любого IPP-клиента в сети —
+без лишних приложений и без Windows/Linux-сервера.
+
+- Собственный фильтр `urftocarps`: Apple Raster / UNIRAST (1/8/24-бит) → CARPS,
+  задания iOS печатаются нативно (`URF=W8,SRGB24,CP255,RS300`).
+- Анонс Bonjour через LaunchAgent: `_airprint._tcp` +
+  `_universal._sub._ipp._tcp`, запускается автоматически при входе в систему.
+- Условия: телефон и Mac в одной Wi-Fi сети, Mac не спит, принтер подключён
+  по USB.
+- Проверено на реальном MF3228: задания с iPhone в форматах PDF и URF
+  напечатались успешно.
+- Настройка: один раз запустить `install-airprint.command` (подробности в
+  [`README-FORK.md`](README-FORK.md) и
+  [`README-ЭТОТ-НОУТБУК.md`](README-ЭТОТ-НОУТБУК.md)).
 
 Canon не выпустила рабочий драйвер для MF3200 Series под macOS 27. Этот проект
 позволяет печатать с современного Mac на **MF3228** (и, вероятно, на MF3220 /
