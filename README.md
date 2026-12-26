@@ -1,5 +1,12 @@
 # Canon MF3200 Series (MF3228) — native macOS CUPS driver
 
+> **This is a fork** of [`ilyashr/canon-mf3200-macos`](https://github.com/ilyashr/canon-mf3200-macos)
+> adapted and verified on **Intel Mac, macOS 13.7.1**, with added **AirPrint
+> support** (iPhone/iPad printing via `image/urf`), one-click installers and
+> full third-party license attribution. See
+> [`README-FORK.md`](README-FORK.md) and
+> [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
 **Native macOS 27 driver for the Canon imageCLASS / i-SENSYS MF3200 Series
 over USB: CARPS printing through CUPS and flatbed scanning through a patched
 SANE. Verified on Apple Silicon; the source is expected to build on Intel Macs
