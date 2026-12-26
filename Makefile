@@ -106,7 +106,10 @@ ppd/$(PPD_NAME): carps.drv Makefile | dirs
 	sed -i '' 's|^\*DefaultPaperDimension: Letter|*DefaultPaperDimension: A4|' $@
 	@grep -q '^\*Compression: "G4"' $@
 	@grep -q '^\*NewDocInfo: "1"' $@
+	sed -i '' '/^\*cupsFilter: "application\/vnd.cups-raster/a\
+*cupsFilter: "image/urf 100 /Library/Printers/CARPS/urftocarps"' $@
 	@grep -q '^\*cupsFilter: "application/vnd.cups-raster 100 /Library/Printers/CARPS/rastertocarps"' $@
+	@grep -q '^\*cupsFilter: "image/urf 100 /Library/Printers/CARPS/urftocarps"' $@
 	@grep -q '^\*DefaultPageSize: A4' $@
 	@echo "Generated $@ (4720x6768 A4 geometry, G4, new-style 0x6b header)"
 

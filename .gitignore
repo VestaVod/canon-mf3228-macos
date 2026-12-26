@@ -1,16 +1,14 @@
-# Build artifacts
+# Build artifacts and local static libraries
 build/
+ppd/*.ppd
 dist/
 tmp/
-ppd/*.ppd
+local/
+__pycache__/
+*.pyc
+urf_resample
+scan/.sane
+scan/.build
 decoded-*.g4
 decoded-*.pbm
-*.raster
-*.carps
-
-# Patched SANE build tree (scanning)
-scan/.build/
-scan/.sane
-
-# macOS
 .DS_Store

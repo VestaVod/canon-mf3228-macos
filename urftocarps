@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+# URF (Apple Raster / AirPrint) -> CUPS raster -> CARPS filter for Canon MF3228.
+# Installed as a CUPS PPD filter: *cupsFilter: "image/urf 100 /Library/Printers/CARPS/urftocarps"
+# SPDX-License-Identifier: GPL-3.0-only
+
+import base64
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+
+TARGET_W = 4720   # A4 @ 600 dpi, imageable area (matches mf3200.ppd)
+TARGET_H = 6768
+TARGET_ROW = TARGET_W // 8
+FILTER = "/Library/Printers/CARPS/rastertocarps"
+RESAMPLE = "/Library/Printers/CARPS/urf_resample"
+PPD = "/Library/Printers/CARPS/mf3200.ppd"
+
+# CUPS raster v2 header produced by macOS cgpdftoraster for mf3200.ppd (A4, 600dpi, 1-bit gray).
+RASTER_HEADER = base64.b64decode(
+    "M1NhUgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAUExBSU4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFgCAABY"
+    "AgAADgAAAA8AAABEAgAAOwMAAAAAAAAAAAAAAAAAAA4AAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAABAAAAAAAAAAAAAABTAgAASgMAAAAAAAAAAAAAAAAAAHASAABwGgAAFAAAAAEAAAABAAAATgIA"
+    "AAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAIA/AMAURACAUkTNzGRBPQp3Qc0sEURm5k5E"
+    "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBNAB0ZXIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+)
+
+
+def decode_packbits(data, pos, line_bytes, pixel_unit):
+    """Decode one URF raster line (line-repeat handled by caller)."""
+    out = bytearray()
+    while len(out) < line_bytes:
+        code = data[pos]
+        pos += 1
+        signed = code if code < 128 else code - 256
+        if signed == -128:
+            out.extend(b"\xff" * (line_bytes - len(out)))
+            break
+        elif signed >= 0:
+            n = signed + 1
+            chunk = data[pos:pos + pixel_unit]
+            pos += pixel_unit
+            out.extend(chunk * n)
+        else:
+            n = -signed + 1
+            chunk = data[pos:pos + n * pixel_unit]
+            pos += n * pixel_unit
+            out.extend(chunk)
+    return bytes(out[:line_bytes]), pos
+
+
+LUT8 = [sum(((b >> (7 - j)) & 1) << (7 - j) for j in range(8)) for b in range(256)]
+# LUT8[b] packed 8 grayscale bytes (0/1 per pixel) -> one byte where bit=1 means black
+
+
+def get_bit(buf, x):
+    return (buf[x >> 3] >> (7 - (x & 7))) & 1
+
+
+MAGIC = 0x0102040810204080
+
+
+def pack_bw(bw):
+    """Pack 0x00/0x80-per-pixel bytes into MSB-first bits (bit-gather multiply)."""
+    n = (len(bw) + 7) // 8
+    padded = bw + b"\x00" * (n * 8 - len(bw))
+    return bytes(((int.from_bytes(padded[i:i + 8], "big") * MAGIC) >> 63) & 0xff
+                 for i in range(0, n * 8, 8))
+
+
+def to_target_rows(rows, src_w, src_h, bpp):
+    """Crop/scale decoded URF lines to 4720x6768 1-bit rows (0=white, 1=black)."""
+    if bpp == 1:
+        mono = rows
+    elif bpp == 8:
+        threshold = bytes(0x80 if v < 128 else 0 for v in range(256))
+        mono = [pack_bw(r.translate(threshold)) for r in rows]
+    elif bpp == 24:
+        threshold = bytes(0x80 if v < 128 else 0 for v in range(256))
+        mono = [pack_bw(r[0::3].translate(threshold)) for r in rows]
+    else:
+        raise ValueError("unsupported URF bpp=%d" % bpp)
+
+    src_bytes = (src_w + 7) // 8
+    crop_x = max(0, (src_w - TARGET_W) // 2)
+
+    if src_h >= TARGET_H and src_w >= TARGET_W:
+        y0 = max(0, (src_h - TARGET_H) // 2)
+        right = src_bytes * 8 - crop_x - TARGET_W
+        return [(int.from_bytes(r, "big") >> right).to_bytes(TARGET_ROW, "big")
+                for r in mono[y0:y0 + TARGET_H]]
+
+    with tempfile.NamedTemporaryFile(prefix="mf3228-src-", delete=False) as sf:
+        src_path = sf.name
+        for r in mono:
+            sf.write(r)
+    try:
+        res = subprocess.run([RESAMPLE, str(src_w), str(src_h), src_path],
+                             stdout=subprocess.PIPE, check=True)
+        return [res.stdout[y * TARGET_ROW:(y + 1) * TARGET_ROW] for y in range(TARGET_H)]
+    finally:
+        os.unlink(src_path)
+
+
+def decode_urf(data):
+    if data[:7] != b"UNIRAST":
+        raise ValueError("not a URF file")
+    page_count = struct.unpack(">I", data[8:12])[0]
+    pos = 12
+    pages = []
+    for _ in range(page_count):
+        hdr = data[pos:pos + 32]
+        pos += 32
+        bpp = hdr[0]
+        w, h, dpi = struct.unpack(">III", hdr[12:24])
+        line_bytes = (w * bpp + 7) // 8
+        pixel_unit = max(1, bpp // 8)
+        rows = []
+        cur = 0
+        while cur < h and pos < len(data):
+            repeat = data[pos] + 1
+            pos += 1
+            line, pos = decode_packbits(data, pos, line_bytes, pixel_unit)
+            for _ in range(min(repeat, h - cur)):
+                rows.append(line)
+            cur += repeat
+        pages.append((w, h, dpi, bpp, rows))
+    return pages
+
+
+def main():
+    if len(sys.argv) < 6:
+        sys.stderr.write("Usage: urftocarps <job> <user> <title> <copies> <options> [file]\n")
+        return 1
+    src = open(sys.argv[6], "rb").read() if len(sys.argv) > 6 else sys.stdin.buffer.read()
+    try:
+        pages = decode_urf(src)
+    except Exception as exc:
+        sys.stderr.write("ERROR: URF decode failed: %s\n" % exc)
+        return 1
+
+    with tempfile.NamedTemporaryFile(prefix="mf3228-", suffix=".raster", delete=False) as tmp:
+        tmp_path = tmp.name
+        for w, h, dpi, bpp, rows in pages:
+            tmp.write(RASTER_HEADER)
+            for row in to_target_rows(rows, w, h, bpp):
+                tmp.write(row)
+
+    try:
+        env = os.environ.copy()
+        env["PPD"] = PPD
+        cmd = [FILTER] + sys.argv[1:6] + [tmp_path]
+        return subprocess.call(cmd, env=env)
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())
