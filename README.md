@@ -11,10 +11,10 @@
 
 **Native macOS 27 driver for the Canon imageCLASS / i-SENSYS MF3200 Series
 over USB: CARPS printing through CUPS and flatbed scanning through a patched
-SANE. Verified on Apple Silicon; the source is expected to build on Intel Macs
-as well.**
+SANE. Verified on Apple Silicon (macOS 27) — and in this fork on Intel
+(macOS 13.7.1, MacBook10,1) as well.**
 
-![Platform](https://img.shields.io/badge/platform-macOS%2027%20%7C%20arm64%20tested-blue)
+![Platform](https://img.shields.io/badge/platform-macOS%2027%20%7C%20arm64%20%7C%20macOS%2013.7%20Intel%20tested-blue)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Scanning](https://img.shields.io/badge/scanning-SANE%20CLI-blue)
 ![AirPrint](https://img.shields.io/badge/AirPrint-iPhone%20%2F%20iPad%20✅-success)
